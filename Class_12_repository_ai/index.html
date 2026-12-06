@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artificial Intelligence Repository — by Avdhesh | Class XII</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN TOKENS — DAY / NIGHT
+═══════════════════════════════════════════ */
+:root{ --tr:1.3s cubic-bezier(.4,0,.2,1); }
+[data-theme="day"]{
+  --sky-top:#5ca8d0;--sky-mid:#a8d4ee;--sky-bot:#fde0b0;
+  --bg:#fdf6ec;--surface:#fffbf5;--surface2:#fef3e2;--surface3:#fff8ef;
+  --border:#e8d5b7;--border2:#f0e4cc;
+  --text:#2c1810;--text-muted:#7a5c42;--text-faint:#b8956a;
+  --accent:#d97b34;--accent2:#2d8a4e;--accent3:#c94f27;
+  --accent-glow:rgba(217,123,52,.25);
+  --nav-bg:rgba(253,246,236,0.96);
+  --sun-col:#fff176;--sun-glow:rgba(255,200,50,.65);
+  --star-op:0;--cloud-op:1;
+  --card-shadow:rgba(217,123,52,.12);
+  --orbital-center:radial-gradient(circle,#d97b34 0%,#e8962d 40%,#f5b85a 100%);
+  --orbital-ring:rgba(217,123,52,.18);
+  --orbital-node-bg:#fdf6ec;--orbital-node-border:rgba(217,123,52,.5);
+  --orbital-node-active:#d97b34;--orbital-card-bg:rgba(253,246,236,0.97);
+}
+[data-theme="night"]{
+  --sky-top:#020818;--sky-mid:#091526;--sky-bot:#152240;
+  --bg:#080e1f;--surface:#0e1828;--surface2:#121e33;--surface3:#101629;
+  --border:#1c2b46;--border2:#16243d;
+  --text:#e8edf8;--text-muted:#7a90b8;--text-faint:#4a618a;
+  --accent:#5b8cff;--accent2:#00d4aa;--accent3:#ff6b9d;
+  --accent-glow:rgba(91,140,255,.22);
+  --nav-bg:rgba(8,14,31,0.97);
+  --sun-col:#e0eaff;--sun-glow:rgba(150,180,255,.55);
+  --star-op:1;--cloud-op:0;
+  --card-shadow:rgba(91,140,255,.10);
+  --orbital-center:radial-gradient(circle,#5b8cff 0%,#3a68e8 40%,#1a45cc 100%);
+  --orbital-ring:rgba(91,140,255,.15);
+  --orbital-node-bg:#0e1828;--orbital-node-border:rgba(91,140,255,.45);
+  --orbital-node-active:#5b8cff;--orbital-card-bg:rgba(10,18,38,0.97);
+}
+/* ═══════ RESET ═══════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);line-height:1.75;transition:background var(--tr),color var(--tr);overflow-x:hidden;}
+/* ═══════ SKY BACKGROUND ═══════ */
+.sky{position:fixed;inset:0;z-index:-2;pointer-events:none;}
+.sky-grad{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-mid) 55%,var(--sky-bot) 100%);
+  opacity:.16;transition:background var(--tr),opacity var(--tr);
+}
+[data-theme="night"] .sky-grad{opacity:.45;}
+.sky-noise{
+  position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  opacity:.4;
+}
+/* ═══════ CELESTIAL BODY ═══════ */
+.celestial-wrap{position:absolute;top:52px;right:120px;transition:all var(--tr);}
+[data-theme="night"] .celestial-wrap{top:68px;right:95px;}
+.celestial{
+  width:62px;height:62px;border-radius:50%;
+  background:var(--sun-col);
+  box-shadow:0 0 35px var(--sun-glow),0 0 80px var(--sun-glow),0 0 160px color-mix(in srgb,var(--sun-glow) 40%,transparent);
+  transition:all var(--tr);position:relative;
+}
+[data-theme="night"] .celestial{width:50px;height:50px;}
+.crater{position:absolute;border-radius:50%;background:rgba(0,0,0,.09);opacity:0;transition:opacity var(--tr);}
+[data-theme="night"] .crater{opacity:1;}
+.cr1{width:12px;height:12px;top:14px;left:13px;}
+.cr2{width:7px;height:7px;top:28px;left:30px;}
+.cr3{width:9px;height:9px;top:9px;left:32px;}
+/* ═══════ STARS ═══════ */
+.stars-wrap{position:absolute;inset:0;opacity:var(--star-op);transition:opacity var(--tr);}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) ease-in-out infinite var(--dl,0s);}
+@keyframes twinkle{0%,100%{opacity:.12;transform:scale(1)}50%{opacity:1;transform:scale(1.6)}}
+/* ═══════ CLOUDS ═══════ */
+.clouds{position:absolute;inset:0;opacity:var(--cloud-op);transition:opacity var(--tr);pointer-events:none;}
+.cloud{position:absolute;border-radius:60px;background:rgba(255,255,255,.78);}
+.cloud::before,.cloud::after{content:'';position:absolute;background:inherit;border-radius:50%;}
+.cl1{width:120px;height:36px;top:108px;left:8%;animation:drift 32s linear infinite;}
+.cl1::before{width:58px;height:50px;top:-22px;left:15px;}.cl1::after{width:44px;height:38px;top:-16px;left:52px;}
+.cl2{width:90px;height:30px;top:168px;left:52%;animation:drift 44s linear infinite 7s;}
+.cl2::before{width:48px;height:40px;top:-18px;left:12px;}.cl2::after{width:34px;height:28px;top:-12px;left:38px;}
+.cl3{width:70px;height:24px;top:82px;left:33%;animation:drift 58s linear infinite 16s;}
+.cl3::before{width:36px;height:30px;top:-13px;left:9px;}
+@keyframes drift{from{transform:translateX(-280px)}to{transform:translateX(112vw)}}
+/* ═══════ NAV ═══════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  background:var(--nav-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 1.8rem;height:52px;gap:1rem;
+  transition:background var(--tr),border-color var(--tr);
+}
+.nav-logo{
+  font-family:'Playfair Display',serif;font-weight:900;font-size:1.05rem;
+  color:var(--accent);transition:color var(--tr);flex-shrink:0;
+  letter-spacing:-.3px;
+}
+.nav-divider{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.nav-sub{font-size:.72rem;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--text-muted);transition:color var(--tr);}
+.nav-right{display:flex;align-items:center;gap:.9rem;margin-left:auto;}
+.nav-link{font-size:.78rem;font-weight:600;color:var(--text-muted);text-decoration:none;letter-spacing:.4px;transition:color .2s;padding:.25rem .6rem;border-radius:6px;}
+.nav-link:hover{color:var(--accent);background:var(--accent-glow);}
+.nav-assess{
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
+  border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  color:var(--accent) !important;
+  border-radius:8px;font-weight:700;
+}
+.nav-assess:hover{background:var(--accent) !important;color:#fff !important;border-color:var(--accent);}
+/* Toggle */
+.toggle-wrap{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.tlabel{font-size:.68rem;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--text-muted);transition:color var(--tr);user-select:none;}
+.tbtn{
+  width:56px;height:28px;background:var(--surface2);
+  border:1.5px solid var(--border);border-radius:99px;cursor:pointer;
+  position:relative;transition:background var(--tr),border-color var(--tr);
+  flex-shrink:0;
+}
+.tbtn::after{
+  content:'';position:absolute;top:3px;left:3px;
+  width:18px;height:18px;border-radius:50%;
+  background:var(--sun-col);box-shadow:0 0 6px var(--sun-glow);
+  transition:transform .5s cubic-bezier(.4,0,.2,1),background .5s;
+}
+[data-theme="night"] .tbtn::after{transform:translateX(28px);}
+/* ═══════ HERO ═══════ */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:7rem 2rem 5rem;text-align:center;
+  position:relative;
+}
+.hero-inner{max-width:820px;position:relative;z-index:1;}
+.badge{
+  display:inline-block;
+  background:color-mix(in srgb,var(--accent) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);
+  color:var(--accent);font-size:.66rem;font-weight:700;
+  letter-spacing:2.8px;text-transform:uppercase;
+  padding:.35rem 1.4rem;border-radius:30px;margin-bottom:1.6rem;
+  transition:all var(--tr);
+}
+.hero h1{
+  font-family:'Playfair Display',serif;font-weight:900;
+  font-size:clamp(2.8rem,7.5vw,5.2rem);letter-spacing:-2px;line-height:1.02;
+  margin-bottom:.7rem;color:var(--text);transition:color var(--tr);
+}
+.hero h1 em{color:var(--accent);font-style:normal;position:relative;display:inline-block;}
+.hero h1 em::after{
+  content:'';position:absolute;bottom:-4px;left:0;right:0;
+  height:3px;background:var(--accent);border-radius:2px;opacity:.4;
+}
+.by-line{font-size:1rem;color:var(--text-muted);margin-bottom:.5rem;font-family:'Playfair Display',serif;font-style:italic;}
+.by-line strong{color:var(--accent);font-style:normal;}
+.hero-desc{font-size:.94rem;color:var(--text-muted);max-width:580px;margin:0 auto 1rem;line-height:1.7;transition:color var(--tr);}
+.subject-code{
+  display:inline-block;background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;padding:.32rem 1rem;font-size:.76rem;font-weight:600;
+  color:var(--text-muted);margin-bottom:3.5rem;transition:all var(--tr);
+  font-family:'DM Mono',monospace;
+}
+.scroll-hint{
+  position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  color:var(--text-faint);font-size:.7rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  animation:bounce 2s ease-in-out infinite;
+  transition:color var(--tr);
+}
+.scroll-hint svg{width:16px;height:16px;opacity:.6;}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+/* ═══════ SECTION HEADER ═══════ */
+.section-header{text-align:center;padding:4rem 2rem 2.5rem;max-width:700px;margin:0 auto;}
+.section-eyebrow{
+  display:inline-block;font-size:.65rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);
+  padding:.28rem 1rem;border-radius:20px;margin-bottom:.9rem;
+}
+.section-title{font-family:'Playfair Display',serif;font-weight:900;font-size:clamp(1.7rem,4vw,2.4rem);margin-bottom:.5rem;color:var(--text);transition:color var(--tr);}
+.section-sub{color:var(--text-muted);font-size:.9rem;line-height:1.65;}
+/* ═══════ DUAL ORBITAL LAYOUT ═══════ */
+.dual-orbital-wrap{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0;
+  max-width:1200px;
+  margin:0 auto;
+  padding:0 1rem 4rem;
+  position:relative;
+}
+.dual-orbital-wrap::after{
+  content:'';
+  position:absolute;
+  left:50%;top:5%;bottom:5%;
+  width:1px;
+  background:linear-gradient(180deg,transparent,var(--border) 20%,var(--border) 80%,transparent);
+  transform:translateX(-50%);
+}
+.orbital-half{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:0 1rem;
+}
+.orbital-half-label{
+  display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  margin-bottom:1.2rem;text-align:center;
+}
+.orbital-half-badge{
+  display:inline-flex;align-items:center;gap:.45rem;
+  background:color-mix(in srgb,var(--ob-color,var(--accent)) 13%,transparent);
+  border:1.5px solid color-mix(in srgb,var(--ob-color,var(--accent)) 35%,transparent);
+  color:var(--ob-color,var(--accent));
+  font-size:.76rem;font-weight:700;letter-spacing:.6px;
+  padding:.38rem 1.1rem;border-radius:30px;
+  transition:all var(--tr);
+}
+.orbital-half-sub{
+  font-size:.65rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--text-faint);
+}
+@media(max-width:760px){
+  .dual-orbital-wrap{grid-template-columns:1fr;gap:3rem;}
+  .dual-orbital-wrap::after{display:none;}
+}
+/* ═══════ ORBITAL SECTION ═══════ */
+.orbital-section{
+  position:relative;
+  padding:0 0 5rem;
+  overflow:visible;
+}
+.orbital-wrap{
+  width:100%;
+  height:620px;
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+/* Central Orb */
+.orb-center{
+  position:absolute;z-index:20;
+  width:120px;height:120px;border-radius:50%;
+  background:var(--orbital-center);
+  box-shadow:0 0 40px var(--accent-glow),0 0 90px var(--accent-glow),0 0 180px color-mix(in srgb,var(--accent-glow) 60%,transparent),inset 0 2px 8px rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;
+  cursor:default;transition:box-shadow var(--tr),background var(--tr);
+  animation:orbPulse 3s ease-in-out infinite;
+}
+.orb-center-content{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;z-index:2;position:relative;
+}
+.orb-name{
+  font-family:'Playfair Display',serif;font-weight:900;
+  font-size:.95rem;color:#fff;line-height:1.1;
+  text-shadow:0 1px 6px rgba(0,0,0,.35);
+  letter-spacing:-.3px;
+}
+.orb-subtitle{
+  font-size:.52rem;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;
+  color:rgba(255,255,255,.75);margin-top:.18rem;
+}
+@keyframes orbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.orb-center-ring{
+  position:absolute;border-radius:50%;border:1.5px solid;
+  border-color:color-mix(in srgb,var(--accent) 30%,transparent);
+  animation:orbRing 2.5s ease-in-out infinite;
+}
+.orb-center-ring:nth-child(1){width:132px;height:132px;}
+.orb-center-ring:nth-child(2){width:158px;height:158px;animation-delay:.6s;}
+.orb-center-ring:nth-child(3){width:186px;height:186px;animation-delay:1.2s;}
+@keyframes orbRing{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.2;transform:scale(1.04)}}
+.orb-inner{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.85);backdrop-filter:blur(4px);}
+.orbit-track{
+  position:absolute;width:465px;height:465px;border-radius:50%;
+  border:1.5px dashed color-mix(in srgb,var(--accent) 35%,transparent);
+  transition:border-color var(--tr);
+}
+.orb-name{
+  font-family:'Playfair Display',serif;font-weight:900;
+  font-size:1.05rem;color:#fff;line-height:1.1;
+  text-shadow:0 1px 8px rgba(0,0,0,.4),0 0 20px rgba(255,255,255,.3);
+  letter-spacing:-.3px;
+}
+.orb-subtitle{
+  font-size:.6rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;
+  color:rgba(255,255,255,.9);margin-top:.22rem;
+  text-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+/* Orbital Nodes */
+.orb-node{
+  position:absolute;cursor:pointer;
+  transform-origin:center center;
+  transition:z-index 0s;
+}
+.orb-node-icon{
+  width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:2.5px solid var(--node-color, var(--accent));
+  background:var(--orbital-node-bg);
+  font-size:1.45rem;
+  transition:all .35s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--node-color,var(--accent)) 15%,transparent),
+             0 6px 20px color-mix(in srgb,var(--node-color,var(--accent)) 25%,transparent);
+}
+.orb-node:hover .orb-node-icon,
+.orb-node.active .orb-node-icon{
+  background:var(--node-color, var(--accent));
+  border-color:var(--node-color, var(--accent));
+  transform:scale(1.35);
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--node-color,var(--accent)) 25%,transparent),
+             0 0 30px color-mix(in srgb,var(--node-color,var(--accent)) 55%,transparent),
+             0 8px 28px color-mix(in srgb,var(--node-color,var(--accent)) 30%,transparent);
+}
+.orb-node.related .orb-node-icon{
+  background:color-mix(in srgb,var(--node-color,var(--accent)) 18%,var(--orbital-node-bg));
+  border-color:var(--node-color,var(--accent));
+  animation:relPulse 1.2s ease-in-out infinite;
+}
+@keyframes relPulse{
+  0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--node-color,var(--accent)) 15%,transparent)}
+  50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--node-color,var(--accent)) 5%,transparent),0 0 24px color-mix(in srgb,var(--node-color,var(--accent)) 40%,transparent)}
+}
+.orb-node-label{
+  position:absolute;top:58px;left:50%;transform:translateX(-50%);
+  white-space:nowrap;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:.15rem;
+  transition:color .3s,transform .3s;pointer-events:none;
+}
+.orb-node-num{
+  font-size:.95rem;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--node-color, var(--accent));
+  text-shadow:0 0 12px color-mix(in srgb,var(--node-color,var(--accent)) 50%,transparent);
+  transition:color .3s;
+}
+.orb-node-name{
+  font-size:.9rem;font-weight:800;
+  color:var(--text);
+  text-shadow:0 1px 4px rgba(0,0,0,.12);
+  transition:color .3s;letter-spacing:.1px;
+}
+.orb-node.active .orb-node-label{transform:translateX(-50%) scale(1.1);}
+.orb-node.active .orb-node-num{text-shadow:0 0 16px color-mix(in srgb,var(--node-color,var(--accent)) 80%,transparent);}
+.orb-node.active .orb-node-name{color:var(--node-color,var(--accent));}
+.orb-open-link{
+  display:block;margin-top:1rem;padding:.55rem 1rem;
+  background:var(--accent);color:#fff;border-radius:10px;
+  font-size:.78rem;font-weight:700;text-decoration:none;text-align:center;
+  transition:opacity .2s,transform .2s;letter-spacing:.3px;
+}
+.orb-open-link:hover{opacity:.85;transform:translateY(-1px);}
+/* Orbital Card */
+.orb-card{
+  position:absolute;top:64px;left:50%;transform:translateX(-50%);
+  width:260px;
+  background:var(--orbital-card-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--border);border-radius:16px;
+  box-shadow:0 20px 60px color-mix(in srgb,var(--accent) 12%,rgba(0,0,0,.2));
+  overflow:visible;
+  z-index:100;pointer-events:auto;
+  animation:cardIn .3s cubic-bezier(.4,0,.2,1);
+  transition:background var(--tr),border-color var(--tr);
+}
+@keyframes cardIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.orb-card-stem{
+  position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  width:1px;height:10px;background:var(--border);
+}
+.orb-card-head{padding:1.1rem 1.2rem .7rem;border-bottom:1px solid var(--border2);}
+.orb-card-status{
+  display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  padding:.2rem .65rem;border-radius:20px;margin-bottom:.55rem;
+}
+.status-completed{background:color-mix(in srgb,var(--accent2) 15%,transparent);color:var(--accent2);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent);}
+.status-in-progress{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);}
+.status-pending{background:color-mix(in srgb,var(--text-muted) 12%,transparent);color:var(--text-muted);border:1px solid color-mix(in srgb,var(--text-muted) 25%,transparent);}
+.orb-card-date{font-size:.68rem;font-family:'DM Mono',monospace;color:var(--text-faint);float:right;margin-top:.15rem;}
+.orb-card-title{font-family:'Playfair Display',serif;font-weight:700;font-size:.95rem;color:var(--text);line-height:1.35;clear:both;}
+.orb-card-body{padding:.9rem 1.2rem;}
+.orb-card-text{font-size:.8rem;color:var(--text-muted);line-height:1.6;}
+.orb-energy{margin-top:.8rem;}
+.orb-energy-label{display:flex;justify-content:space-between;font-size:.65rem;font-weight:600;color:var(--text-faint);margin-bottom:.35rem;}
+.orb-energy-bar{height:4px;background:var(--border);border-radius:99px;overflow:hidden;}
+.orb-energy-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--accent2)));transition:width .6s ease;}
+.orb-connected{margin-top:.9rem;padding-top:.8rem;border-top:1px solid var(--border2);}
+.orb-connected-label{font-size:.62rem;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--text-faint);margin-bottom:.5rem;}
+.orb-connected-btns{display:flex;flex-wrap:wrap;gap:.35rem;}
+.orb-conn-btn{
+  background:transparent;border:1px solid var(--border);border-radius:6px;
+  padding:.22rem .6rem;font-size:.7rem;font-weight:600;color:var(--text-muted);
+  cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;
+  display:flex;align-items:center;gap:.3rem;
+}
+.orb-conn-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-glow);}
+/* ═══════ CHAPTER GRID ═══════ */
+.grid-section{padding:0 0 5rem;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1.3rem;max-width:1120px;margin:0 auto;padding:0 2rem;}
+.chapter-card{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:20px;
+  padding:1.7rem;cursor:pointer;transition:all .3s cubic-bezier(.4,0,.2,1);
+  text-decoration:none;display:flex;flex-direction:column;gap:.55rem;
+  position:relative;overflow:hidden;
+}
+.chapter-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--card-accent,var(--accent)),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.chapter-card::after{
+  content:'';position:absolute;inset:0;border-radius:20px;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--card-accent,var(--accent)) 8%,transparent),transparent 70%);
+  opacity:0;transition:opacity .3s;
+}
+.chapter-card:hover{
+  transform:translateY(-6px);border-color:var(--card-accent,var(--accent));
+  box-shadow:0 18px 50px color-mix(in srgb,var(--card-accent,var(--accent)) 16%,transparent),0 4px 16px color-mix(in srgb,var(--card-accent,var(--accent)) 8%,transparent);
+}
+.chapter-card:hover::before,.chapter-card:hover::after{opacity:1;}
+.card-unit{font-size:.64rem;font-weight:700;letter-spacing:2.8px;text-transform:uppercase;color:var(--card-accent,var(--accent));margin-bottom:.1rem;transition:color var(--tr);}
+.card-title{font-family:'Playfair Display',serif;font-weight:900;font-size:1.13rem;color:var(--text);line-height:1.3;transition:color var(--tr);}
+.card-desc{font-size:.83rem;color:var(--text-muted);line-height:1.65;transition:color var(--tr);}
+.card-topics{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem;}
+.topic-tag{
+  background:color-mix(in srgb,var(--card-accent,var(--accent)) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--card-accent,var(--accent)) 24%,transparent);
+  color:var(--card-accent,var(--accent));font-size:.66rem;font-weight:600;
+  padding:.2rem .62rem;border-radius:20px;transition:all var(--tr);
+}
+.avail-badge{
+  position:absolute;top:1.1rem;right:1.1rem;font-size:.65rem;
+  background:color-mix(in srgb,var(--accent2) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent);
+  border-radius:20px;padding:.2rem .65rem;color:var(--accent2);font-weight:700;letter-spacing:.5px;
+}
+.open-btn{
+  margin-top:auto;padding-top:.75rem;display:flex;align-items:center;gap:.5rem;
+  font-size:.8rem;font-weight:700;color:var(--card-accent,var(--accent));transition:gap .22s;
+}
+.chapter-card:hover .open-btn{gap:.85rem;}
+/* ═══════ QUIZ SECTION ═══════ */
+.quiz-section{padding:4.5rem 0 5.5rem;border-top:1px solid var(--border);}
+.quiz-wrap{max-width:1120px;margin:0 auto;padding:0 2rem;}
+.quiz-tabs{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:2rem 0 2.5rem;}
+.q-tab{
+  background:var(--surface2);border:1.5px solid var(--border);border-radius:30px;
+  padding:.45rem 1.25rem;font-size:.76rem;font-weight:700;cursor:pointer;
+  color:var(--text-muted);transition:all .22s;letter-spacing:.5px;font-family:'Outfit',sans-serif;
+}
+.q-tab:hover{border-color:var(--accent);color:var(--accent);}
+.q-tab.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.quiz-panel{display:none;animation:fadeUp .35s ease;}
+.quiz-panel.show{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.quiz-box{
+  background:var(--surface);border:1.5px solid var(--border);border-radius:24px;
+  padding:2.5rem;max-width:840px;margin:0 auto;
+  transition:background var(--tr),border-color var(--tr);
+}
+.quiz-meta{font-size:.7rem;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--accent);margin-bottom:1.3rem;}
+.quiz-progress{background:var(--surface2);border-radius:99px;height:5px;margin-bottom:2rem;overflow:hidden;}
+.quiz-progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--accent2)));border-radius:99px;transition:width .5s ease;}
+.q-block{display:none;}
+.q-block.vis{display:block;animation:fadeUp .3s ease;}
+.q-num{font-size:.66rem;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:.55rem;}
+.q-text{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:1.3rem;line-height:1.45;}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;}
+.opt{
+  background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;
+  padding:.7rem 1.05rem;cursor:pointer;transition:all .22s;
+  font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;gap:.7rem;
+  user-select:none;
+}
+.opt:hover:not(.done){
+  border-color:var(--accent);color:var(--text);
+  background:color-mix(in srgb,var(--accent) 6%,var(--surface2));
+}
+.opt.correct{background:color-mix(in srgb,var(--accent2) 10%,transparent);border-color:var(--accent2);color:var(--accent2);font-weight:600;}
+.opt.wrong{background:color-mix(in srgb,var(--accent3) 10%,transparent);border-color:var(--accent3);color:var(--accent3);}
+.opt.done{cursor:default;pointer-events:none;}
+.opt-letter{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  border:1.5px solid color-mix(in srgb,var(--accent) 28%,transparent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.68rem;font-weight:700;color:var(--accent);transition:all .22s;
+}
+.opt.correct .opt-letter{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+.opt.wrong .opt-letter{background:var(--accent3);border-color:var(--accent3);color:#fff;}
+.q-fb{margin-top:1rem;font-size:.83rem;padding:.7rem 1rem;border-radius:10px;display:none;line-height:1.55;}
+.q-fb.on{display:block;}
+.q-fb.ok{background:color-mix(in srgb,var(--accent2) 9%,transparent);color:var(--accent2);border:1px solid color-mix(in srgb,var(--accent2) 22%,transparent);}
+.q-fb.no{background:color-mix(in srgb,var(--accent3) 9%,transparent);color:var(--accent3);border:1px solid color-mix(in srgb,var(--accent3) 22%,transparent);}
+.q-nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.8rem;}
+.q-btn{
+  background:var(--accent);color:#fff;border:none;border-radius:12px;
+  padding:.62rem 1.5rem;font-size:.83rem;font-weight:700;cursor:pointer;
+  transition:all .22s;font-family:'Outfit',sans-serif;
+}
+.q-btn:hover{opacity:.85;transform:translateY(-1px);}
+.q-btn:disabled{opacity:.3;cursor:default;transform:none;}
+.q-counter{font-size:.83rem;font-weight:700;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.quiz-result{display:none;text-align:center;padding:2.5rem 1rem;}
+.quiz-result.on{display:block;animation:fadeUp .4s ease;}
+.res-ring{
+  width:115px;height:115px;border-radius:50%;
+  border:4px solid var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 1.4rem;font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 7%,var(--surface));
+  box-shadow:0 0 40px var(--accent-glow);
+}
+.res-title{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:900;margin-bottom:.5rem;color:var(--text);}
+.res-sub{color:var(--text-muted);font-size:.9rem;margin-bottom:1.7rem;line-height:1.6;}
+.retry-btn{
+  background:var(--accent);color:#fff;border:none;border-radius:14px;
+  padding:.75rem 2.2rem;font-size:.9rem;font-weight:700;cursor:pointer;
+  font-family:'Outfit',sans-serif;transition:all .22s;
+}
+.retry-btn:hover{opacity:.85;transform:translateY(-1px);}
+/* ═══════ FOOTER ═══════ */
+footer{
+  text-align:center;padding:3rem 2rem;
+  color:var(--text-muted);font-size:.82rem;
+  border-top:1px solid var(--border);
+  transition:all var(--tr);
+}
+footer strong{color:var(--accent);}
+.footer-mono{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--text-faint);margin-top:.3rem;}
+/* ═══════ DIVIDER ═══════ */
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0 2rem;}
+/* ═══════ RESPONSIVE ═══════ */
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr;padding:0 1.2rem;}
+  .opts{grid-template-columns:1fr;}
+  .quiz-box{padding:1.5rem;}
+  .q-tab{font-size:.7rem;padding:.38rem .85rem;}
+  .tlabel,.nav-sub,.nav-link{display:none;}
+  .hero{padding:6rem 1.5rem 3rem;}
+  .orbital-wrap{height:680px;}
+  .orbit-track{width:360px;height:360px;}
+  nav{padding:0 1.2rem;}
+}
+</style>
+</head>
+<body>
+<!-- ═══ SKY ATMOSPHERE ═══ -->
+<div class="sky">
+  <div class="sky-grad"></div>
+  <div class="sky-noise"></div>
+  <div class="celestial-wrap">
+    <div class="celestial">
+      <div class="crater cr1"></div>
+      <div class="crater cr2"></div>
+      <div class="crater cr3"></div>
+    </div>
+  </div>
+  <div class="stars-wrap" id="stars"></div>
+  <div class="clouds">
+    <div class="cloud cl1"></div>
+    <div class="cloud cl2"></div>
+    <div class="cloud cl3"></div>
+  </div>
+</div>
+<!-- ═══ NAVIGATION ═══ -->
+<nav>
+  <div class="nav-logo">Class XII · AI</div>
+  <div class="nav-divider"></div>
+  <span class="nav-sub">Subject Code 843</span>
+  <div class="nav-right">
+    <a href="#units" class="nav-link">Units</a>
+    <a href="#employability" class="nav-link">Employability</a>
+    <a href="#quizzes" class="nav-link">Quizzes</a>
+    <a href="assessment.html" class="nav-link nav-assess">📝 Assessments</a>
+    <div class="toggle-wrap">
+      <span class="tlabel" id="tlbl">Day</span>
+      <div class="tbtn" onclick="toggleTheme()" role="button" aria-label="Toggle day/night"></div>
+      <span id="tico" style="font-size:.95rem">☀️</span>
+    </div>
+  </div>
+</nav>
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="badge">CBSE · Class XII · Artificial Intelligence · Code 843</div>
+    <h1>Artificial<br><em>Intelligence</em><br>Repository</h1>
+    <p class="by-line">Curated by <strong>Avdhesh</strong></p>
+    <p class="hero-desc">Your complete interactive guide to Class XII AI & Employability Skills — study notes, in-depth chapter guides, and chapter-wise quizzes all in one place.</p>
+    <div class="subject-code">📚 Subject Code: 843 · All 8 AI Units · Employability Skills</div>
+  </div>
+  <div class="scroll-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    Explore Units
+  </div>
+</section>
+<!-- ═══ ORBITAL TIMELINE ═══ -->
+<section class="orbital-section" id="units">
+  <div class="section-header">
+    <div class="section-eyebrow">Interactive Course Map</div>
+    <div class="section-title">Two Orbital Systems</div>
+    <div class="section-sub">Click any node to explore. Left orbit — Artificial Intelligence (8 units). Right orbit — Employability Skills (5 units).</div>
+  </div>
+  <div class="dual-orbital-wrap">
+    <!-- LEFT: AI -->
+    <div class="orbital-half">
+      <div class="orbital-half-label">
+        <span class="orbital-half-badge" style="--ob-color:#d97b34;">🤖 Artificial Intelligence</span>
+        <span class="orbital-half-sub">Subject Code 843 · 8 Units</span>
+      </div>
+      <div class="orbital-wrap" id="orbitalWrap">
+        <div class="orbit-track"></div>
+        <div class="orb-center" id="orbCenter">
+          <div class="orb-center-ring"></div>
+          <div class="orb-center-ring"></div>
+          <div class="orb-center-ring"></div>
+          <div class="orb-center-content">
+            <div class="orb-name">Class XII · AI</div>
+            <div class="orb-subtitle">MRIS-14</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- RIGHT: ES -->
+    <div class="orbital-half">
+      <div class="orbital-half-label">
+        <span class="orbital-half-badge" style="--ob-color:#e879a0;">💼 Employability Skills</span>
+        <span class="orbital-half-sub">Code 843 · 5 Units</span>
+      </div>
+      <div class="orbital-wrap" id="orbitalWrapES">
+        <div class="orbit-track" style="width:360px;height:360px;"></div>
+        <div class="orb-center" id="orbCenterES" style="background:radial-gradient(circle,#e879a0 0%,#c0417e 40%,#9b2060 100%);box-shadow:0 0 40px rgba(232,121,160,.35),0 0 90px rgba(232,121,160,.25);">
+          <div class="orb-center-ring" style="border-color:rgba(232,121,160,.4);"></div>
+          <div class="orb-center-ring" style="border-color:rgba(232,121,160,.3);"></div>
+          <div class="orb-center-ring" style="border-color:rgba(232,121,160,.2);"></div>
+          <div class="orb-center-content">
+            <div class="orb-name">Employ.<br>Skills</div>
+            <div class="orb-subtitle">NCERT</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+<!-- ═══ AI CHAPTER GRID ═══ -->
+<section class="grid-section">
+  <div class="section-header">
+    <div class="section-eyebrow">🤖 Artificial Intelligence — Study Guides</div>
+    <div class="section-title">All 8 AI Units</div>
+    <div class="section-sub">Click a card to open the full interactive study guide for that unit.</div>
+  </div>
+  <div class="grid">
+    <a href="chapter1_complete.html" class="chapter-card" style="--card-accent:#d97b34;">
+      <div class="avail-badge">✓ Available</div>
+      <div class="card-unit">Unit 01</div>
+      <div class="card-title">Python Programming-II</div>
+      <div class="card-desc">NumPy, Pandas data structures, CSV file handling, missing value treatment, and Linear Regression with scikit-learn.</div>
+      <div class="card-topics"><span class="topic-tag">NumPy</span><span class="topic-tag">Pandas</span><span class="topic-tag">CSV Files</span><span class="topic-tag">Missing Values</span><span class="topic-tag">Linear Regression</span></div>
+      <div class="open-btn">Open Unit 1 <span>→</span></div>
+    </a>
+    <a href="chapter2_complete.html" class="chapter-card" style="--card-accent:#5b8cff;">
+      <div class="avail-badge">✓ Available</div>
+      <div class="card-unit">Unit 02</div>
+      <div class="card-title">Data Science Methodology</div>
+      <div class="card-desc">IBM's 10-step DS Methodology by John B. Rollins — from Business Understanding to Feedback, Model Validation, and Evaluation Metrics.</div>
+      <div class="card-topics"><span class="topic-tag">DS Methodology</span><span class="topic-tag">Model Validation</span><span class="topic-tag">Evaluation Metrics</span><span class="topic-tag">Capstone Project</span></div>
+      <div class="open-btn">Open Unit 2 <span>→</span></div>
+    </a>
+    <a href="chapter3_complete.html" class="chapter-card" style="--card-accent:#00d4aa;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 03</div>
+      <div class="card-title">Making Machines See</div>
+      <div class="card-desc">Computer Vision fundamentals — how machines interpret images and videos, key processes, applications, challenges, and ethical considerations.</div>
+      <div class="card-topics"><span class="topic-tag">Computer Vision</span><span class="topic-tag">Image Processing</span><span class="topic-tag">CV Applications</span><span class="topic-tag">CV Ethics</span></div>
+      <div class="open-btn">Open Unit 3 <span>→</span></div>
+    </a>
+    <a href="chapter4_complete.html" class="chapter-card" style="--card-accent:#ff9d6c;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 04</div>
+      <div class="card-title">AI with Orange Data Mining Tool</div>
+      <div class="card-desc">Hands-on visual programming with Orange — data visualisation, preprocessing, feature selection, modelling, and evaluation across DS, CV, and NLP.</div>
+      <div class="card-topics"><span class="topic-tag">Orange Tool</span><span class="topic-tag">Data Mining</span><span class="topic-tag">NLP Widgets</span><span class="topic-tag">Visual Programming</span></div>
+      <div class="open-btn">Open Unit 4 <span>→</span></div>
+    </a>
+    <a href="chapter5_complete.html" class="chapter-card" style="--card-accent:#a78bfa;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 05</div>
+      <div class="card-title">Introduction to Big Data &amp; Data Analytics</div>
+      <div class="card-desc">Big Data concepts, the 6 V's (Volume, Velocity, Variety, Veracity, Value, Variability), analytics workflows, mining data streams, and the future of Big Data.</div>
+      <div class="card-topics"><span class="topic-tag">Big Data</span><span class="topic-tag">6 V's</span><span class="topic-tag">Data Analytics</span><span class="topic-tag">Data Streams</span></div>
+      <div class="open-btn">Open Unit 5 <span>→</span></div>
+    </a>
+    <a href="chapter6_complete.html" class="chapter-card" style="--card-accent:#ff6b9d;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 06</div>
+      <div class="card-title">Understanding Neural Networks</div>
+      <div class="card-desc">Structure and components of neural networks, how they work, types — feedforward, convolutional (CNN), recurrent (RNN) — and societal impact.</div>
+      <div class="card-topics"><span class="topic-tag">Neural Networks</span><span class="topic-tag">CNN</span><span class="topic-tag">RNN</span><span class="topic-tag">Deep Learning</span></div>
+      <div class="open-btn">Open Unit 6 <span>→</span></div>
+    </a>
+    <a href="chapter7_complete.html" class="chapter-card" style="--card-accent:#34d399;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 07</div>
+      <div class="card-title">Generative AI</div>
+      <div class="card-desc">How Generative AI creates new content — text, images, audio, video. Generative vs Discriminative models, LLMs, GANs, and ethical implications.</div>
+      <div class="card-topics"><span class="topic-tag">Generative AI</span><span class="topic-tag">LLMs</span><span class="topic-tag">GANs</span><span class="topic-tag">AI Ethics</span></div>
+      <div class="open-btn">Open Unit 7 <span>→</span></div>
+    </a>
+    <a href="chapter8_complete.html" class="chapter-card" style="--card-accent:#fbbf24;">
+      <div class="avail-badge">✦ Available</div>
+      <div class="card-unit">Unit 08</div>
+      <div class="card-title">Data Storytelling</div>
+      <div class="card-desc">Combining data, visuals, and narrative to present complex information compellingly. Freytag's Pyramid, types of visualisations, steps to create a data story, and ethics.</div>
+      <div class="card-topics"><span class="topic-tag">Data Storytelling</span><span class="topic-tag">Visualisation</span><span class="topic-tag">Freytag's Pyramid</span><span class="topic-tag">Narrative</span></div>
+      <div class="open-btn">Open Unit 8 <span>→</span></div>
+    </a>
+  </div>
+</section>
+<div class="divider"></div>
+<!-- ═══ EMPLOYABILITY SKILLS GRID ═══ -->
+<section class="grid-section" id="employability">
+  <div class="section-header">
+    <div class="section-eyebrow">💼 Employability Skills — Study Guides</div>
+    <div class="section-title">All 5 ES Units</div>
+    <div class="section-sub">Soft skills for the workplace — communication, self-management, ICT, entrepreneurship and green skills from the NCERT textbook.</div>
+  </div>
+  <div class="grid">
+    <a href="es_unit1_communication_skills.html" class="chapter-card" style="--card-accent:#e879a0;">
+      <div class="avail-badge">✓ Available</div>
+      <div class="card-unit">ES · Unit 01</div>
+      <div class="card-title">Communication Skills</div>
+      <div class="card-desc">Active listening with the RESPECT model, 5 stages of listening, parts of speech, writing sentences — active/passive voice and four types of sentences.</div>
+      <div class="card-topics"><span class="topic-tag">Active Listening</span><span class="topic-tag">RESPECT Model</span><span class="topic-tag">Parts of Speech</span><span class="topic-tag">Sentences</span></div>
+      <div class="open-btn">Open ES Unit 1 <span>→</span></div>
+    </a>
+    <a href="es_unit2_self_management_skills.html" class="chapter-card" style="--card-accent:#06b6d4;">
+      <div class="avail-badge">✓ Available</div>
+      <div class="card-unit">ES · Unit 02</div>
+      <div class="card-title">Self-management Skills</div>
+      <div class="card-desc">Motivation & positive attitude, result orientation, SMART goals, self-awareness and the Big Five personality factor model.</div>
+      <div class="card-topics"><span class="topic-tag">Motivation</span><span class="topic-tag">SMART Goals</span><span class="topic-tag">Self-Awareness</span><span class="topic-tag">Personality</span></div>
+      <div class="open-btn">Open ES Unit 2 <span>→</span></div>
+    </a>
+    <a href="#" class="chapter-card" style="--card-accent:#f59e0b;cursor:default;" onclick="return false;">
+      <div class="card-unit">ES · Unit 03</div>
+      <div class="card-title">ICT Skills</div>
+      <div class="card-desc">LibreOffice Calc — spreadsheets, formulas, formatting; LibreOffice Impress — slides, text, shapes, images and advanced presentation features.</div>
+      <div class="card-topics"><span class="topic-tag">Spreadsheets</span><span class="topic-tag">Formulas</span><span class="topic-tag">Presentations</span><span class="topic-tag">LibreOffice</span></div>
+      <div class="open-btn" style="opacity:.45;font-size:.75rem;color:var(--text-faint)">Coming Soon</div>
+    </a>
+    <a href="#" class="chapter-card" style="--card-accent:#8b5cf6;cursor:default;" onclick="return false;">
+      <div class="card-unit">ES · Unit 04</div>
+      <div class="card-title">Entrepreneurship Skills</div>
+      <div class="card-desc">What is entrepreneurship, types of entrepreneurs, roles & functions, identifying opportunities, startups, initiative and interpersonal competencies.</div>
+      <div class="card-topics"><span class="topic-tag">Entrepreneur Types</span><span class="topic-tag">Startups</span><span class="topic-tag">Opportunity</span><span class="topic-tag">Competencies</span></div>
+      <div class="open-btn" style="opacity:.45;font-size:.75rem;color:var(--text-faint)">Coming Soon</div>
+    </a>
+    <a href="#" class="chapter-card" style="--card-accent:#10b981;cursor:default;" onclick="return false;">
+      <div class="card-unit">ES · Unit 05</div>
+      <div class="card-title">Green Skills</div>
+      <div class="card-desc">Green jobs across agriculture, transport, solar & wind energy, eco-tourism, construction and solid waste management. Importance of a green economy.</div>
+      <div class="card-topics"><span class="topic-tag">Green Jobs</span><span class="topic-tag">Sustainability</span><span class="topic-tag">Renewable Energy</span><span class="topic-tag">Eco-tourism</span></div>
+      <div class="open-btn" style="opacity:.45;font-size:.75rem;color:var(--text-faint)">Coming Soon</div>
+    </a>
+  </div>
+</section>
+<div class="divider"></div>
+<!-- ═══ QUIZ SECTION ═══ -->
+<section class="quiz-section" id="quizzes">
+  <div class="quiz-wrap">
+    <div class="section-header" style="padding-top:0;">
+      <div class="section-eyebrow">Test Yourself</div>
+      <div class="section-title">Chapter-wise Quizzes</div>
+      <div class="section-sub">10 MCQs per unit with instant feedback and detailed explanations</div>
+    </div>
+    <div class="quiz-tabs">
+      <button class="q-tab active" onclick="switchQ('q1',this)">Unit 1 · Python II</button>
+      <button class="q-tab" onclick="switchQ('q2',this)">Unit 2 · DS Methodology</button>
+      <button class="q-tab" onclick="switchQ('q3',this)">Unit 3 · Computer Vision</button>
+      <button class="q-tab" onclick="switchQ('q4',this)">Unit 4 · Orange Tool</button>
+      <button class="q-tab" onclick="switchQ('q5',this)">Unit 5 · Big Data</button>
+      <button class="q-tab" onclick="switchQ('q6',this)">Unit 6 · Neural Networks</button>
+      <button class="q-tab" onclick="switchQ('q8',this)">Unit 8 · Data Storytelling</button>
+    </div>
+    <div class="quiz-panel show" id="panel-q1"></div>
+    <div class="quiz-panel" id="panel-q2"></div>
+    <div class="quiz-panel" id="panel-q3"></div>
+    <div class="quiz-panel" id="panel-q4"></div>
+    <div class="quiz-panel" id="panel-q5"></div>
+    <div class="quiz-panel" id="panel-q6"></div>
+    <div class="quiz-panel" id="panel-q8"></div>
+  </div>
+</section>
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <p><strong>Class XII · Artificial Intelligence · Subject Code 843 · CBSE</strong></p>
+  <p class="footer-mono">AI + Employability Skills Repository by <strong>Avdhesh</strong> — 8 AI Units · 5 ES Units</p>
+</footer>
+<script>
+/* ════════════════════════════════════
+   STARS
+════════════════════════════════════ */
+const sw = document.getElementById('stars');
+for(let i=0;i<200;i++){
+  const s = document.createElement('div');
+  s.className = 'star';
+  const sz = Math.random()*2.2+0.4;
+  s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;--dl:${Math.random()*6}s;`;
+  sw.appendChild(s);
+}
+/* ════════════════════════════════════
+   DAY / NIGHT TOGGLE
+════════════════════════════════════ */
+let isDay = true;
+function toggleTheme(){
+  isDay = !isDay;
+  document.documentElement.setAttribute('data-theme', isDay ? 'day' : 'night');
+  document.getElementById('tlbl').textContent = isDay ? 'Day' : 'Night';
+  document.getElementById('tico').textContent = isDay ? '☀️' : '🌙';
+}
+/* ════════════════════════════════════
+   ORBITAL TIMELINE DATA
+════════════════════════════════════ */
+const UNITS = [
+  { id:1, label:'Unit 01', title:'Python Programming-II', date:'Python & ML', emoji:'🐍', color:'#d97b34', status:'completed', energy:100, desc:'NumPy, Pandas, CSV handling, missing values, and Linear Regression with scikit-learn.', related:[2], link:'chapter1_complete.html' },
+  { id:2, label:'Unit 02', title:'Data Science Methodology', date:'DS Process', emoji:'📊', color:'#5b8cff', status:'completed', energy:92, desc:'IBM\'s 10-step DS Methodology — from Business Understanding to Model Feedback and Evaluation.', related:[1,3,5], link:'chapter2_complete.html' },
+  { id:3, label:'Unit 03', title:'Making Machines See', date:'Computer Vision', emoji:'👁', color:'#00d4aa', status:'completed', energy:85, desc:'Computer Vision fundamentals — image interpretation, key processes, applications, and ethics.', related:[2,6], link:'chapter3_complete.html' },
+  { id:4, label:'Unit 04', title:'Orange Data Mining', date:'Visual ML', emoji:'🍊', color:'#ff9d6c', status:'completed', energy:78, desc:'Hands-on visual programming with Orange — data visualisation, preprocessing, and evaluation.', related:[2,5], link:'chapter4_complete.html' },
+  { id:5, label:'Unit 05', title:'Big Data & Analytics', date:'6 V\'s', emoji:'🗄', color:'#a78bfa', status:'in-progress', energy:65, desc:'Big Data concepts, 6 V\'s — Volume, Velocity, Variety, Veracity, Value, Variability.', related:[2,4,6], link:'chapter5_complete.html' },
+  { id:6, label:'Unit 06', title:'Neural Networks', date:'Deep Learning', emoji:'🧠', color:'#ff6b9d', status:'in-progress', energy:50, desc:'Neural network structure, feedforward, CNN, RNN architectures, and societal impact.', related:[3,5,7], link:'chapter6_complete.html' },
+  { id:7, label:'Unit 07', title:'Generative AI', date:'LLMs & GANs', emoji:'✨', color:'#34d399', status:'pending', energy:30, desc:'Generative vs Discriminative models, LLMs, GANs, deepfakes, and AI ethics.', related:[6,8], link:'chapter7_complete.html' },
+  { id:8, label:'Unit 08', title:'Data Storytelling', date:'Narrative', emoji:'📖', color:'#fbbf24', status:'pending', energy:15, desc:'Freytag\'s Pyramid applied to data — visuals, narrative, and ethical storytelling.', related:[2,7], link:'chapter8_complete.html' },
+];
+/* ════════════════════════════════════
+   ORBITAL ENGINE
+════════════════════════════════════ */
+let angle = 0;
+let autoRotate = true;
+let activeId = null;
+let rafId = null;
+const nodeEls = {};
+function buildOrbital(){
+  const wrap = document.getElementById('orbitalWrap');
+  UNITS.forEach((u, i) => {
+    const el = document.createElement('div');
+    el.className = 'orb-node';
+    el.id = 'node-' + u.id;
+    el.style.setProperty('--node-color', u.color);
+    el.innerHTML = `
+      <div class="orb-node-icon">${u.emoji}</div>
+      <div class="orb-node-label">
+        <span class="orb-node-num">${u.label}</span>
+        <span class="orb-node-name">${u.shortTitle || u.title.split(' ').slice(0,2).join(' ')}</span>
+      </div>
+    `;
+    el.addEventListener('click', e => { e.stopPropagation(); toggleNode(u.id); });
+    wrap.appendChild(el);
+    nodeEls[u.id] = el;
+  });
+  wrap.addEventListener('click', () => {
+    if(activeId !== null){ closeAll(); }
+  });
+  startRotation();
+}
+function positionNodes(){
+  const isMobile = window.innerWidth < 640;
+  const R = isMobile ? 168 : 225;
+  UNITS.forEach((u, i) => {
+    const a = ((i / UNITS.length) * 360 + angle) % 360;
+    const rad = (a * Math.PI) / 180;
+    const x = R * Math.cos(rad);
+    const y = R * Math.sin(rad);
+    const depth = (1 + Math.sin(rad)) / 2;
+    const z = Math.round(50 + 40 * depth);
+    const op = activeId !== null ? (activeId === u.id ? 1 : 0.4) : Math.max(0.35, 0.35 + 0.65 * depth);
+    const el = nodeEls[u.id];
+    if(!el) return;
+    el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    el.style.zIndex = activeId === u.id ? 200 : z;
+    el.style.opacity = op;
+  });
+}
+function startRotation(){
+  let last = 0;
+  function tick(ts){
+    if(autoRotate){
+      const dt = ts - last;
+      angle = (angle + dt * 0.018) % 360;
+    }
+    last = ts;
+    positionNodes();
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+function toggleNode(id){
+  if(activeId === id){ closeAll(); return; }
+  closeAll(false);
+  activeId = id;
+  autoRotate = false;
+  nodeEls[id].classList.add('active');
+  const unit = UNITS.find(u => u.id === id);
+  unit.related.forEach(rid => {
+    if(nodeEls[rid]) nodeEls[rid].classList.add('related');
+  });
+  const statusClass = { completed:'status-completed', 'in-progress':'status-in-progress', pending:'status-pending' }[unit.status];
+  const statusText = { completed:'Complete', 'in-progress':'In Progress', pending:'Pending' }[unit.status];
+  const connBtns = unit.related.map(rid => {
+    const r = UNITS.find(u => u.id === rid);
+    return `<button class="orb-conn-btn" onclick="event.stopPropagation();toggleNode(${rid})">${r.emoji} ${r.label} →</button>`;
+  }).join('');
+  const card = document.createElement('div');
+  card.className = 'orb-card';
+  card.id = 'orb-card-' + id;
+  card.innerHTML = `
+    <div class="orb-card-stem"></div>
+    <div class="orb-card-head">
+      <span class="orb-card-status ${statusClass}">${statusText}</span>
+      <span class="orb-card-date">${unit.date}</span>
+      <div class="orb-card-title">${unit.title}</div>
+    </div>
+    <div class="orb-card-body">
+      <div class="orb-card-text">${unit.desc}</div>
+      <div class="orb-energy">
+        <div class="orb-energy-label"><span>⚡ Progress</span><span>${unit.energy}%</span></div>
+        <div class="orb-energy-bar"><div class="orb-energy-fill" style="width:0%"></div></div>
+      </div>
+      ${connBtns ? `<div class="orb-connected"><div class="orb-connected-label">Connected Nodes</div><div class="orb-connected-btns">${connBtns}</div></div>` : ''}
+      <a href="${unit.link}" class="orb-open-link" onclick="event.stopPropagation()">Open Full Unit Guide →</a>
+    </div>
+  `;
+  nodeEls[id].appendChild(card);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const fill = card.querySelector('.orb-energy-fill');
+      if(fill) fill.style.width = unit.energy + '%';
+    });
+  });
+  positionNodes();
+}
+function closeAll(resume=true){
+  if(activeId !== null){
+    const card = document.getElementById('orb-card-' + activeId);
+    if(card) card.remove();
+    if(nodeEls[activeId]) nodeEls[activeId].classList.remove('active');
+  }
+  Object.values(nodeEls).forEach(el => el.classList.remove('active','related'));
+  activeId = null;
+  if(resume) autoRotate = true;
+}
+buildOrbital();
+/* ════════════════════════════════════
+   ES ORBITAL ENGINE
+════════════════════════════════════ */
+const ES_UNITS = [
+  { id:'es1', label:'ES 01', title:'Communication Skills', date:'Listening & Language', emoji:'🗣️', color:'#e879a0', status:'completed', energy:100, desc:'Active listening (RESPECT model), parts of speech, writing sentences — active/passive voice and four sentence types.', related:['es2'], link:'es_unit1_communication_skills.html' },
+  { id:'es2', label:'ES 02', title:'Self-management', date:'Goals & Mindset', emoji:'🎯', color:'#06b6d4', status:'completed', energy:100, desc:'Motivation, positive attitude, SMART goal-setting, result orientation, self-awareness and the Big Five personality model.', related:['es1','es3'], link:'es_unit2_self_management_skills.html' },
+  { id:'es3', label:'ES 03', title:'ICT Skills', date:'Spreadsheets & Slides', emoji:'💻', color:'#f59e0b', status:'pending', energy:0, desc:'LibreOffice Calc for spreadsheets and LibreOffice Impress for presentations — data entry, formulas, formatting, shapes and images.', related:['es2','es4'], link:'#' },
+  { id:'es4', label:'ES 04', title:'Entrepreneurship', date:'Business & Startups', emoji:'🚀', color:'#8b5cf6', status:'pending', energy:0, desc:'Entrepreneurship concepts, types of entrepreneurs, opportunity identification, startups, initiative and organisational skills.', related:['es3','es5'], link:'#' },
+  { id:'es5', label:'ES 05', title:'Green Skills', date:'Sustainability', emoji:'🌱', color:'#10b981', status:'pending', energy:0, desc:'Green jobs in agriculture, transport, solar/wind energy, eco-tourism, construction and solid waste management.', related:['es4'], link:'#' },
+];
+let esAngle = 120;
+let esAutoRotate = true;
+let esActiveId = null;
+const esNodeEls = {};
+function buildESorbital(){
+  const wrap = document.getElementById('orbitalWrapES');
+  ES_UNITS.forEach((u) => {
+    const el = document.createElement('div');
+    el.className = 'orb-node';
+    el.id = 'esnode-' + u.id;
+    el.style.setProperty('--node-color', u.color);
+    el.innerHTML = `
+      <div class="orb-node-icon">${u.emoji}</div>
+      <div class="orb-node-label">
+        <span class="orb-node-num">${u.label}</span>
+        <span class="orb-node-name">${u.title.split(' ').slice(0,2).join(' ')}</span>
+      </div>
+    `;
+    el.addEventListener('click', e => { e.stopPropagation(); toggleESNode(u.id); });
+    wrap.appendChild(el);
+    esNodeEls[u.id] = el;
+  });
+  wrap.addEventListener('click', () => { if(esActiveId !== null) closeESAll(); });
+  startESRotation();
+}
+function positionESNodes(){
+  const isMobile = window.innerWidth < 640;
+  const R = isMobile ? 140 : 178;
+  ES_UNITS.forEach((u, i) => {
+    const a = ((i / ES_UNITS.length) * 360 + esAngle) % 360;
+    const rad = (a * Math.PI) / 180;
+    const x = R * Math.cos(rad);
+    const y = R * Math.sin(rad);
+    const depth = (1 + Math.sin(rad)) / 2;
+    const z = Math.round(50 + 40 * depth);
+    const op = esActiveId !== null ? (esActiveId === u.id ? 1 : 0.4) : Math.max(0.35, 0.35 + 0.65 * depth);
+    const el = esNodeEls[u.id];
+    if(!el) return;
+    el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    el.style.zIndex = esActiveId === u.id ? 200 : z;
+    el.style.opacity = op;
+  });
+}
+function startESRotation(){
+  let last = 0;
+  function tick(ts){
+    if(esAutoRotate){
+      const dt = ts - last;
+      esAngle = (esAngle + dt * 0.014) % 360;
+    }
+    last = ts;
+    positionESNodes();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+function toggleESNode(id){
+  if(esActiveId === id){ closeESAll(); return; }
+  closeESAll(false);
+  esActiveId = id;
+  esAutoRotate = false;
+  esNodeEls[id].classList.add('active');
+  const unit = ES_UNITS.find(u => u.id === id);
+  unit.related.forEach(rid => { if(esNodeEls[rid]) esNodeEls[rid].classList.add('related'); });
+  const statusClass = { completed:'status-completed', 'in-progress':'status-in-progress', pending:'status-pending' }[unit.status];
+  const statusText = { completed:'Complete', 'in-progress':'In Progress', pending:'Coming Soon' }[unit.status];
+  const connBtns = unit.related.map(rid => {
+    const r = ES_UNITS.find(u => u.id === rid);
+    return `<button class="orb-conn-btn" onclick="event.stopPropagation();toggleESNode('${rid}')">${r.emoji} ${r.label} →</button>`;
+  }).join('');
+  const card = document.createElement('div');
+  card.className = 'orb-card';
+  card.id = 'es-orb-card-' + id;
+  const linkHtml = unit.link !== '#'
+    ? `<a href="${unit.link}" class="orb-open-link" onclick="event.stopPropagation()">Open Full Unit Guide →</a>`
+    : `<div class="orb-open-link" style="opacity:.5;cursor:default;background:var(--border);color:var(--text-muted);">Coming Soon</div>`;
+  card.innerHTML = `
+    <div class="orb-card-stem"></div>
+    <div class="orb-card-head">
+      <span class="orb-card-status ${statusClass}">${statusText}</span>
+      <span class="orb-card-date">${unit.date}</span>
+      <div class="orb-card-title">${unit.title}</div>
+    </div>
+    <div class="orb-card-body">
+      <div class="orb-card-text">${unit.desc}</div>
+      <div class="orb-energy">
+        <div class="orb-energy-label"><span>⚡ Progress</span><span>${unit.energy}%</span></div>
+        <div class="orb-energy-bar"><div class="orb-energy-fill" style="width:0%"></div></div>
+      </div>
+      ${connBtns ? `<div class="orb-connected"><div class="orb-connected-label">Connected Nodes</div><div class="orb-connected-btns">${connBtns}</div></div>` : ''}
+      ${linkHtml}
+    </div>
+  `;
+  esNodeEls[id].appendChild(card);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const fill = card.querySelector('.orb-energy-fill');
+    if(fill) fill.style.width = unit.energy + '%';
+  }));
+  positionESNodes();
+}
+function closeESAll(resume=true){
+  if(esActiveId !== null){
+    const card = document.getElementById('es-orb-card-' + esActiveId);
+    if(card) card.remove();
+    if(esNodeEls[esActiveId]) esNodeEls[esActiveId].classList.remove('active');
+  }
+  Object.values(esNodeEls).forEach(el => el.classList.remove('active','related'));
+  esActiveId = null;
+  if(resume) esAutoRotate = true;
+}
+buildESorbital();
+/* ════════════════════════════════════
+   QUIZ DATA
+════════════════════════════════════ */
+const QD={
+  q1:{title:'Unit 01 · Python Programming-II',qs:[
+    {q:'Which NumPy function creates an array filled with zeros?',o:['np.zeros()','np.empty()','np.blank()','np.null()'],a:0,e:'np.zeros() fills every element with 0; np.empty() creates uninitialized memory.'},
+    {q:'What does the Pandas .shape attribute return?',o:['Number of rows only','Number of columns only','A (rows, columns) tuple','List of column names'],a:2,e:'.shape returns a tuple (rows, columns) describing the DataFrame size.'},
+    {q:'Which function is used to load a CSV file in Pandas?',o:['pd.read_excel()','pd.load_csv()','pd.read_csv()','pd.open_csv()'],a:2,e:'pd.read_csv() is the standard Pandas function for reading comma-separated files.'},
+    {q:'What does df.isnull().sum() return?',o:['Total NaNs in the DataFrame','Missing value count per column','A boolean DataFrame','Rows with any NaN'],a:1,e:'isnull() creates a boolean mask; .sum() collapses it column-wise giving NaN count per column.'},
+    {q:'Which method replaces missing values with a given value?',o:['.dropna()','.fillna()','.replacena()','.imputena()'],a:1,e:'fillna(value) replaces all NaN entries with the specified value.'},
+    {q:'In Linear Regression, the slope (m) represents:',o:['The Y-intercept','Rate of change of Y per unit X','A constant when X = 0','The R² score'],a:1,e:'The slope m tells us how much Y changes for every 1-unit increase in X.'},
+    {q:'Which scikit-learn function splits data into train/test sets?',o:['train_test_divide()','split_data()','train_test_split()','data_split()'],a:2,e:'sklearn.model_selection.train_test_split() is the standard function for this.'},
+    {q:'Which NumPy function computes the arithmetic mean?',o:['np.average()','np.mean()','np.median()','np.sum()'],a:1,e:'np.mean() computes the arithmetic mean of array elements along a given axis.'},
+    {q:'Which Pandas method removes duplicate rows from a DataFrame?',o:['.remove_dup()','.drop_duplicates()','.delete_dup()','.unique_rows()'],a:1,e:'df.drop_duplicates() removes duplicate rows, keeping only the first occurrence by default.'},
+    {q:'The R² (coefficient of determination) score ranges from:',o:['0 to 100','−∞ to 1','0 to 1 only','−1 to 1'],a:1,e:'R² can be negative (worse than a horizontal mean line) up to 1 (perfect fit).'}
+  ]},
+  q2:{title:'Unit 02 · Data Science Methodology',qs:[
+    {q:'Who developed IBM\'s 10-step Data Science Methodology?',o:['Andrew Ng','John B. Rollins','Geoffrey Hinton','Yann LeCun'],a:1,e:'IBM\'s Data Science Methodology was developed by John B. Rollins.'},
+    {q:'How many steps are in IBM\'s Data Science Methodology?',o:['6','8','10','12'],a:2,e:'The methodology has exactly 10 steps, from Business Understanding to Feedback.'},
+    {q:'Which is the FIRST step of IBM\'s Data Science Methodology?',o:['Data Collection','Analytic Approach','Business Understanding','Model Evaluation'],a:2,e:'Business Understanding is the starting point — clarifying the business problem to solve.'},
+    {q:'In a confusion matrix, "True Positive" means:',o:['Predicted +, actually −','Predicted −, actually +','Predicted +, actually +','Predicted −, actually −'],a:2,e:'TP = model predicted positive AND the actual label is also positive.'},
+    {q:'K-Fold Cross Validation is primarily used to:',o:['Speed up training','Prevent overfitting','Fix class imbalance','Reduce data size'],a:1,e:'K-Fold CV ensures every sample is tested once, giving a more reliable performance estimate and reducing overfitting.'},
+    {q:'Precision is calculated as:',o:['TP / (TP + FN)','TP / (TP + FP)','TN / (TN + FP)','FP / (FP + TN)'],a:1,e:'Precision = TP / (TP + FP) — of all positively predicted cases, how many were actually positive.'},
+    {q:'Which step comes AFTER "Data Collection" in IBM\'s methodology?',o:['Data Understanding','Model Building','Data Preparation','Analytic Approach'],a:0,e:'After collecting data, the next step is Data Understanding — exploring and assessing the data quality.'},
+    {q:'What is "Recall" in model evaluation?',o:['TP / (TP + FP)','TN / (TN + FN)','TP / (TP + FN)','FP / (FP + TN)'],a:2,e:'Recall = TP / (TP + FN) — of all actual positives, how many did the model correctly identify.'},
+    {q:'The F1-Score is the:',o:['Sum of Precision and Recall','Arithmetic mean of Precision and Recall','Harmonic mean of Precision and Recall','Geometric mean of Precision and Recall'],a:2,e:'F1 = 2 × (Precision × Recall) / (Precision + Recall) — the harmonic mean balances both metrics.'},
+    {q:'In IBM\'s DS Methodology, "Feedback" is important because:',o:['It speeds up data collection','It validates business decisions with new data over time','It replaces model building','It simplifies data preparation'],a:1,e:'Feedback continuously validates the model against real-world performance, enabling improvement over time.'}
+  ]},
+  q3:{title:'Unit 03 · Computer Vision',qs:[
+    {q:'What is the primary goal of Computer Vision?',o:['Generate text from images','Enable machines to interpret and understand visual data','Store images in databases','Compress image files'],a:1,e:'Computer Vision enables machines to extract meaningful information from images, videos, and visual inputs.'},
+    {q:'Which process converts a colour image to grayscale?',o:['Thresholding','Colour mapping','RGB to grayscale conversion','Edge detection'],a:2,e:'RGB to grayscale conversion averages or weights the R, G, B channels to produce a single intensity value.'},
+    {q:'Edge detection in images helps to:',o:['Add colour to images','Identify object boundaries and structural features','Reduce file size','Increase image resolution'],a:1,e:'Edge detection algorithms (like Canny) find boundaries between regions — key for object recognition.'},
+    {q:'Which of these is a real-world application of Computer Vision?',o:['Autocorrect in keyboards','Facial recognition systems','Voice-to-text conversion','Data compression'],a:1,e:'Facial recognition uses CV to identify individuals from images — used in phones, security, and more.'},
+    {q:'What is "Image Segmentation"?',o:['Deleting part of an image','Dividing an image into meaningful regions','Rotating an image','Compressing a pixel grid'],a:1,e:'Image segmentation partitions an image into regions that correspond to different objects or areas of interest.'},
+    {q:'CNNs are preferred for image tasks because they:',o:['Have no hidden layers','Use recurrence for sequences','Automatically learn spatial features like edges and textures','Only work with grayscale images'],a:2,e:'CNNs use convolutional filters that learn local spatial features hierarchically — making them ideal for images.'},
+    {q:'Which CV challenge involves a model performing well on training data but poorly on new data?',o:['Underfitting','Overfitting','Data augmentation','Feature extraction'],a:1,e:'Overfitting means the model memorised training data patterns but can\'t generalise to unseen images.'},
+    {q:'What ethical concern is most associated with facial recognition technology?',o:['High energy consumption','Privacy invasion and surveillance misuse','Slow processing speeds','Image distortion'],a:1,e:'Facial recognition raises serious privacy concerns — including mass surveillance, consent issues, and bias.'},
+    {q:'In the context of CV, what is "Data Augmentation"?',o:['Deleting duplicate images','Artificially expanding training data via transformations','Labelling images manually','Reducing image dimensions'],a:1,e:'Data augmentation applies transformations (flips, rotations, crops) to create new training samples and improve model robustness.'},
+    {q:'What does "Object Detection" do differently from "Image Classification"?',o:['It only works with videos','It classifies the entire image into one category','It locates AND labels multiple objects within an image','It converts images to text'],a:2,e:'Object Detection outputs bounding boxes + labels for multiple objects; Classification assigns a single label to the whole image.'}
+  ]},
+  q4:{title:'Unit 04 · AI with Orange Data Mining Tool',qs:[
+    {q:'Orange is primarily described as a _______ programming tool.',o:['Text-based','Component-based visual','Command-line','Script-driven'],a:1,e:'Orange uses a visual, component-based (drag-and-drop widget) approach — no coding required.'},
+    {q:'In Orange, the building blocks of a workflow are called:',o:['Modules','Scripts','Widgets','Nodes'],a:2,e:'In Orange, reusable components that perform specific tasks are called Widgets.'},
+    {q:'Which Orange widget is used to load a dataset from a file?',o:['Data Table','File widget','CSV Import','Dataset Loader'],a:1,e:'The File widget in Orange allows users to load datasets from local files into the workflow.'},
+    {q:'Data Mining is best described as:',o:['Storing large amounts of data','Discovering patterns from large datasets','Writing SQL queries','Visualising raw data'],a:1,e:'Data Mining extracts useful patterns, trends, and knowledge from large datasets.'},
+    {q:'Which Orange widget provides an interactive scatter plot?',o:['Box Plot','Scatter Plot','Linear Projection','Heat Map'],a:1,e:'The Scatter Plot widget visualises relationships between two numeric attributes interactively.'},
+    {q:'What does the "Test and Score" widget in Orange do?',o:['Feature selection only','Model training only','Evaluates model performance using cross-validation','Data cleaning'],a:2,e:'Test and Score evaluates model performance using methods like k-fold cross-validation and reports accuracy, AUC, etc.'},
+    {q:'NLP in Orange is supported by which add-on?',o:['Orange3-Text','Orange3-NLP','Orange3-Language','Orange3-Words'],a:0,e:'Orange3-Text provides NLP widgets for preprocessing, bag-of-words, topic modelling, and more.'},
+    {q:'Which widget converts images into feature vectors for machine learning?',o:['Image Viewer','Image Grid','Image Embedder','Image Analyser'],a:2,e:'The Image Embedder converts images into numerical feature vectors using pre-trained deep learning models.'},
+    {q:'The "Distances" widget in Orange computes:',o:['Distance between files','Pairwise distances between data instances','Speed of data transfer','Euclidean distance only'],a:1,e:'The Distances widget computes pairwise distances (Euclidean, cosine, etc.) between all data instances.'},
+    {q:'Feature selection in Orange helps to:',o:['Add more features','Remove irrelevant/redundant features','Merge datasets','Normalise data'],a:1,e:'Feature selection removes features that do not contribute to model accuracy, reducing noise and complexity.'}
+  ]},
+  q5:{title:'Unit 05 · Big Data & Data Analytics',qs:[
+    {q:'Which of the following is NOT one of the 6 V\'s of Big Data?',o:['Volume','Velocity','Validity','Variability'],a:2,e:'The 6 V\'s are: Volume, Velocity, Variety, Veracity, Value, and Variability. Validity is not one of them.'},
+    {q:'"Veracity" in Big Data refers to:',o:['Speed of data generation','Size of data','Trustworthiness and quality of data','Variety of data formats'],a:2,e:'Veracity refers to the accuracy, reliability, and trustworthiness of the data being collected.'},
+    {q:'Which analytics type answers "What happened?"',o:['Predictive Analytics','Prescriptive Analytics','Descriptive Analytics','Diagnostic Analytics'],a:2,e:'Descriptive Analytics summarises historical data to tell us what happened in the past.'},
+    {q:'Data Streams are characterised by:',o:['Static stored datasets','Continuous real-time data flows','Structured data only','Batch processing'],a:1,e:'Data Streams are continuous, real-time flows of data — like sensor readings or social media feeds.'},
+    {q:'Which "V" describes the different formats of data (structured, unstructured, semi-structured)?',o:['Volume','Variability','Variety','Veracity'],a:2,e:'Variety captures the different formats: structured tables, unstructured text/images, semi-structured JSON, etc.'},
+    {q:'Apache Hadoop is primarily associated with:',o:['Real-time stream processing','Relational databases','Distributed storage and batch processing of Big Data','Machine learning only'],a:2,e:'Hadoop provides HDFS (Distributed File System) and MapReduce for storing and batch-processing Big Data.'},
+    {q:'"Value" in the 6 V\'s framework means:',o:['Monetary cost of storage','Usefulness and business benefit derived from data','Volume of valuable records','Velocity of data capture'],a:1,e:'Value refers to the insights, decisions, and business benefit that can be extracted from Big Data.'},
+    {q:'Which analytics type answers "What will happen?"',o:['Descriptive','Diagnostic','Prescriptive','Predictive'],a:3,e:'Predictive Analytics uses statistical models and ML to forecast future events and trends.'},
+    {q:'"Volume" in Big Data specifically refers to:',o:['Speed of generation','The sheer amount/size of data','Number of data sources','Data accuracy'],a:1,e:'Volume is about the massive scale of data — ranging from terabytes to exabytes.'},
+    {q:'Which tool is used in Class XII AI (Unit 5) to visualise and analyse data workflows?',o:['Tableau','Power BI','Orange','Excel'],a:2,e:'Orange is the visual data mining tool covered in Class XII AI for analytics and data visualisation.'}
+  ]},
+  q6:{title:'Unit 06 · Understanding Neural Networks',qs:[
+    {q:'What is the basic computational unit of a neural network?',o:['Layer','Weight','Neuron (Perceptron)','Bias'],a:2,e:'The neuron (or perceptron) is the fundamental unit — it receives inputs, processes them, and produces an output.'},
+    {q:'Which type of neural network is most commonly used for image recognition?',o:['RNN','LSTM','CNN (Convolutional Neural Network)','Feedforward NN'],a:2,e:'CNNs use convolutional layers to detect spatial features like edges, textures, and shapes in images.'},
+    {q:'In a neural network, "weights" represent:',o:['Number of neurons','Strength of connection between neurons','Learning rate','Activation function output'],a:1,e:'Weights are adjustable parameters that determine how strongly one neuron influences another.'},
+    {q:'Which activation function outputs values strictly between 0 and 1?',o:['ReLU','Tanh','Sigmoid','Softmax'],a:2,e:'Sigmoid squashes any input to the range (0, 1), making it useful for binary classification outputs.'},
+    {q:'Backpropagation is used to:',o:['Pass data forward through the network','Update weights by computing and propagating gradients','Initialise the neural network randomly','Add more hidden layers'],a:1,e:'Backpropagation computes gradients of the loss function and propagates them backward to update all weights.'},
+    {q:'Which neural network type is best suited for sequential data like text or speech?',o:['CNN','Feedforward NN','RNN (Recurrent Neural Network)','Autoencoder'],a:2,e:'RNNs have recurrent connections allowing information to persist across time steps, ideal for sequences.'},
+    {q:'"Hidden layers" in a neural network are located:',o:['Before the input layer','Between the input and output layers','After the output layer','Outside the network entirely'],a:1,e:'Hidden layers sit between input and output, learning intermediate representations of the data.'},
+    {q:'What is the role of "bias" in a neuron?',o:['Scales the input value','Allows the activation function to shift left or right','Removes noise from data','Stores the weights'],a:1,e:'Bias allows the activation threshold to shift, enabling the network to model data not passing through the origin.'},
+    {q:'"Deep Learning" refers to neural networks that have:',o:['Only one hidden layer','No hidden layers','Many hidden layers','Convolutional layers only'],a:2,e:'Deep Learning = neural networks with many (deep) hidden layers for hierarchical feature learning.'},
+    {q:'Which is a societal impact of neural networks mentioned in the chapter?',o:['Slower internet speeds','Job displacement in routine/pattern-based tasks','Reduced data generation globally','Less accurate predictions overall'],a:1,e:'Neural networks automate pattern recognition tasks, leading to job displacement in repetitive roles.'}
+  ]},
+  q8:{title:'Unit 08 · Data Storytelling',qs:[
+    {q:'Data Storytelling combines which THREE essential elements?',o:['Data, Code, and Visuals','Data, Narrative, and Visuals','Reports, Charts, and Tables','Numbers, Words, and Colors'],a:1,e:'The three core elements of Data Storytelling are Data, Narrative, and Visuals.'},
+    {q:'Freytag\'s Pyramid was originally developed for:',o:['Data analysis','Statistical modelling','Dramatic narrative/storytelling structure','Business presentations'],a:2,e:'Gustav Freytag created this five-act dramatic structure for plays and novels, later adapted for data stories.'},
+    {q:'Which stage comes FIRST in Freytag\'s Pyramid?',o:['Rising Action','Climax','Exposition','Falling Action'],a:2,e:'Exposition is the opening — it sets the scene, introduces characters, and provides context.'},
+    {q:'The PRIMARY purpose of Data Storytelling is:',o:['To create complex technical reports','To communicate insights in a way that inspires decisions','To replace raw data with visuals','To simplify data for storage'],a:1,e:'Data Storytelling bridges complex data and human understanding — turning insights into action.'},
+    {q:'A bar chart is best used to:',o:['Show trends over time','Compare categories','Show part-to-whole relationships','Display correlations between variables'],a:1,e:'Bar charts compare discrete categories by the length or height of rectangular bars.'},
+    {q:'Which chart type is most suitable for showing trends over time?',o:['Pie Chart','Bar Chart','Line Chart','Scatter Plot'],a:2,e:'Line charts connect data points chronologically, making trends and changes over time immediately clear.'},
+    {q:'A pie chart is best used to show:',o:['Correlation between two variables','Part-to-whole proportional relationships','Trends over time','Distribution of a single dataset'],a:1,e:'Pie charts show proportions — how each part (slice) contributes to the total (circle).'},
+    {q:'Which ethical issue involves presenting only data that supports a single viewpoint?',o:['Data privacy violation','Cherry-picking / Selection bias','Copyright violation','Algorithmic bias'],a:1,e:'Cherry-picking selects only favourable data points, creating a misleading picture of reality.'},
+    {q:'The "Climax" in a data story represents:',o:['The background context','The peak insight or key finding','The resolution and recommendations','The call to action'],a:1,e:'The Climax is the highest point of tension — the central insight that the entire story builds toward.'},
+    {q:'Which is a good ethical practice in Data Storytelling?',o:['Truncating Y-axes to exaggerate differences','Using misleading averages','Showing complete context and citing data sources','Silently ignoring outliers'],a:2,e:'Ethical storytelling demands transparency — full context, honest data sources, and acknowledgment of limitations.'}
+  ]}
+};
+/* ════════════════════════════════════
+   QUIZ ENGINE
+════════════════════════════════════ */
+const ST = {};
+function buildQuiz(id){
+  const d = QD[id];
+  const panel = document.getElementById('panel-'+id);
+  panel.innerHTML = `
+    <div class="quiz-box">
+      <div class="quiz-meta">${d.title} · ${d.qs.length} Questions</div>
+      <div class="quiz-progress"><div class="quiz-progress-bar" id="pb-${id}" style="width:${100/d.qs.length}%"></div></div>
+      <div id="qarea-${id}">
+        ${d.qs.map((q,i) => `
+          <div class="q-block${i===0?' vis':''}" id="qb-${id}-${i}">
+            <div class="q-num">Question ${i+1} of ${d.qs.length}</div>
+            <div class="q-text">${q.q}</div>
+            <div class="opts">
+              ${q.o.map((o,j) => `<div class="opt" id="opt-${id}-${i}-${j}" onclick="pick('${id}',${i},${j})"><span class="opt-letter">${'ABCD'[j]}</span>${o}</div>`).join('')}
+            </div>
+            <div class="q-fb" id="fb-${id}-${i}"></div>
+          </div>`).join('')}
+      </div>
+      <div class="quiz-result" id="res-${id}">
+        <div class="res-ring" id="ring-${id}"></div>
+        <div class="res-title" id="rtitle-${id}"></div>
+        <div class="res-sub" id="rsub-${id}"></div>
+        <button class="retry-btn" onclick="retry('${id}')">↺ Try Again</button>
+      </div>
+      <div class="q-nav" id="nav-${id}">
+        <button class="q-btn" id="prev-${id}" onclick="go('${id}',-1)" disabled>← Prev</button>
+        <span class="q-counter" id="ctr-${id}">Q 1 / ${d.qs.length}</span>
+        <button class="q-btn" id="next-${id}" onclick="go('${id}',1)">Next →</button>
+      </div>
+    </div>`;
+  ST[id] = {cur:0,score:0,done:new Array(d.qs.length).fill(false)};
+}
+function pick(id,qi,oi){
+  const st = ST[id];
+  if(st.done[qi]) return;
+  st.done[qi] = true;
+  const q = QD[id].qs[qi];
+  const ok = oi === q.a;
+  if(ok) st.score++;
+  q.o.forEach((_,j) => {
+    const el = document.getElementById(`opt-${id}-${qi}-${j}`);
+    el.classList.add('done');
+    if(j===q.a) el.classList.add('correct');
+    else if(j===oi) el.classList.add('wrong');
+  });
+  const fb = document.getElementById(`fb-${id}-${qi}`);
+  fb.textContent = (ok ? '✓ Correct! ' : '✗ Incorrect. ') + q.e;
+  fb.className = 'q-fb on ' + (ok ? 'ok' : 'no');
+}
+function go(id,dir){
+  const st = ST[id];
+  const total = QD[id].qs.length;
+  const isLast = st.cur === total-1;
+  if(dir===1 && isLast){ showResult(id); return; }
+  document.getElementById(`qb-${id}-${st.cur}`).classList.remove('vis');
+  st.cur = Math.max(0, Math.min(total-1, st.cur+dir));
+  document.getElementById(`qb-${id}-${st.cur}`).classList.add('vis');
+  updateNav(id);
+}
+function updateNav(id){
+  const st = ST[id];
+  const total = QD[id].qs.length;
+  document.getElementById(`prev-${id}`).disabled = st.cur===0;
+  document.getElementById(`next-${id}`).textContent = st.cur===total-1 ? 'Finish ✓' : 'Next →';
+  document.getElementById(`ctr-${id}`).textContent = `Q ${st.cur+1} / ${total}`;
+  document.getElementById(`pb-${id}`).style.width = ((st.cur+1)/total*100) + '%';
+}
+function showResult(id){
+  const st = ST[id];
+  const total = QD[id].qs.length;
+  const pct = Math.round(st.score/total*100);
+  document.getElementById(`qarea-${id}`).style.display = 'none';
+  document.getElementById(`nav-${id}`).style.display = 'none';
+  document.getElementById(`pb-${id}`).style.width = '100%';
+  const r = document.getElementById(`res-${id}`);
+  r.classList.add('on');
+  document.getElementById(`ring-${id}`).textContent = `${st.score}/${total}`;
+  const medal = pct>=90?'🏆 Outstanding!':pct>=70?'🎯 Great Work!':pct>=50?'👍 Good Effort!':'📚 Keep Revising';
+  document.getElementById(`rtitle-${id}`).textContent = medal;
+  document.getElementById(`rsub-${id}`).textContent = `You scored ${st.score} out of ${total} (${pct}%). ${pct>=70?'Excellent work, Avdhesh!':'Review the chapter notes and try again!'}`;
+}
+function retry(id){ buildQuiz(id); }
+function switchQ(id,btn){
+  document.querySelectorAll('.quiz-panel').forEach(p => p.classList.remove('show'));
+  document.querySelectorAll('.q-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('show');
+  btn.classList.add('active');
+  if(!ST[id]) buildQuiz(id);
+}
+Object.keys(QD).forEach(id => buildQuiz(id));
+</script>
+</body>
+</html>
